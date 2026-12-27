@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import Zap
 
@@ -62,6 +63,20 @@ final class RunningApplicationResolutionTests: XCTestCase {
         let info = app(bundleURL: nil)
         XCTAssertTrue(matches(info, pid: 42, bundleURL: nil))
         XCTAssertTrue(matches(info, pid: 42, bundleURL: URL(fileURLWithPath: "/anywhere/Example.app")))
+    }
+
+    func testLiveOwnerResolutionRejectsStaleWindowSnapshot() throws {
+        let suite = "Zap-owner-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let provider = AppListProvider(preferences: Preferences(defaults: defaults), defaults: defaults)
+        let current = NSRunningApplication.current
+        let id = try XCTUnwrap(current.bundleIdentifier)
+        let owner = app(pid: current.processIdentifier, bundleID: id, bundleURL: current.bundleURL)
+        XCTAssertEqual(provider.runningApplication(for: owner)?.processIdentifier, current.processIdentifier)
+        let stale = app(pid: current.processIdentifier, bundleID: id,
+                        bundleURL: URL(fileURLWithPath: "/Previous/WindowOwner.app"))
+        XCTAssertNil(provider.runningApplication(for: stale))
     }
 
     func testNonPositivePIDIsRejected() {
