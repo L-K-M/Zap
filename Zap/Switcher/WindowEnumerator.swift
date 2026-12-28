@@ -241,13 +241,13 @@ enum WindowEnumerator {
 
     /// Brings `window` to the front: un-minimizes it if needed, makes it the
     /// app's main window, raises it, and activates the owning application.
-    static func raise(_ window: WindowInfo, pid: pid_t) {
-        let runningApp = NSRunningApplication(processIdentifier: pid)
+    static func raise(_ window: WindowInfo, in runningApp: NSRunningApplication) {
+        guard !runningApp.isTerminated else { return }
 
         // A hidden app (⌘H) keeps all its windows hidden; unhide before raising
         // or the AX raise has nothing visible to bring forward.
-        if runningApp?.isHidden == true {
-            runningApp?.unhide()
+        if runningApp.isHidden {
+            runningApp.unhide()
         }
         if let element = window.element {
             if window.isMinimized {
@@ -265,8 +265,8 @@ enum WindowEnumerator {
         // Activating the app brings the target forward. For a window found only on
         // another Space (no AX element) it's the only lever available — switching to
         // its desktop is then best-effort and up to the system.
-        if let runningApp, !activate(runningApp) {
-            NSLog("Zap: failed to activate app pid \(pid) while raising window")
+        if !activate(runningApp) {
+            NSLog("Zap: failed to activate app pid \(runningApp.processIdentifier) while raising window")
         }
     }
 

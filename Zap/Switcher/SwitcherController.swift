@@ -901,8 +901,11 @@ final class SwitcherController {
         }
         endSession()
         if let targetWindow, let targetApp {
-            DispatchQueue.main.async {
-                WindowEnumerator.raise(targetWindow, pid: targetApp.processIdentifier)
+            DispatchQueue.main.async { [provider] in
+                // The app may have quit while the switcher was visible.
+                // Resolve the captured identity immediately before raising.
+                guard let owner = provider.runningApplication(for: targetApp) else { return }
+                WindowEnumerator.raise(targetWindow, in: owner)
             }
         } else if let targetApp {
             DispatchQueue.main.async { [weak self] in
