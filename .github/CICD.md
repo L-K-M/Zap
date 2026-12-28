@@ -3,6 +3,10 @@
 Zap (and its sibling app **MacDring**) ship via **GitHub Actions** on macOS runners.
 Two workflows do the work, and **neither needs any secrets or API keys**:
 
+**Mac jobs.** GitHub has few Mac machines, so the Mac jobs run only for releases and
+when started by hand (`gh workflow run ci.yml --ref <branch>`). On pull requests and
+pushes to `main` they are skipped.
+
 | Workflow | Trigger | What it does |
 |---|---|---|
 | [`ci.yml`](workflows/ci.yml) | every pull request + push to `main` | `xcodebuild clean test` with **no code signing** — verifies the app builds and the XCTest suite passes |
