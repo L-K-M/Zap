@@ -1,6 +1,6 @@
 # CI/CD
 
-Zap is a Swift/Xcode macOS app. CI builds and tests the app on every change, and the release workflow produces an unsigned, ad-hoc-codesigned `.app` packaged as a `.zip` and `.dmg`, then publishes a GitHub Release.
+Zap is a Swift/Xcode macOS app. CI builds and tests the app, and the release workflow produces an unsigned, ad-hoc-codesigned `.app` packaged as a `.zip` and `.dmg`, then publishes a GitHub Release.
 
 **Mac jobs.** GitHub has few Mac machines, so the Mac jobs run only for releases and
 when started by hand (`gh workflow run ci.yml --ref <branch>`). On pull requests and
@@ -10,7 +10,7 @@ pushes to `main` they are skipped.
 
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | Pull requests and pushes to `main` | Build and test the app with a pinned Xcode toolchain. |
+| `.github/workflows/ci.yml` | Manual dispatch; skipped on pull requests and pushes to `main` | Build and test the app with a pinned Xcode toolchain. |
 | `.github/workflows/release.yml` | Pushing a `v*` tag (e.g. `v1.2.0`) | Build an unsigned `.app`, package `.zip` + `.dmg`, and publish a GitHub Release. |
 
 ## Continuous integration (`ci.yml`)
