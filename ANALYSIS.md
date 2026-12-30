@@ -53,7 +53,7 @@ testable with these once those PRs land.
 Shovel-ready picks, best value for effort first. Each links to its entry.
 
 1. **B18 + B19** (S): two one-line input fixes, testable with #98's seams.
-2. **B20 + B21** (S): number-jump fixes in `handleTypedCharacter`.
+2. **B20** (S): a number-jump fix in `handleTypedCharacter`.
 3. **B22** (S): hovering clears the search query.
 4. **B25** (S): resolve the bundle URL before a file drop ends the session.
 5. **B31 + B32** (S): display-scope persistence and MRU filtering.
@@ -292,15 +292,6 @@ refuses, and the digit is lost (not added to the query either). A quitting app
 whose name starts with that digit also suppresses the jump for everyone. Fix:
 compute both over selectable apps and fall through to search on a refused
 jump.
-
-### B21 — ⇧ + digit triggers jump-and-commit
-
-bugs — nice-to-have · Confirmed
-
-`EventTapMonitor.typedCharacter(for:)` clears every modifier, so ⇧1 (`!` on
-US layouts) reads as `1` and commits a switch to the first app. Read digits
-with Shift honoured and skip the jump when the shifted character isn't a
-digit. Testable with `EventTapKeyStateTests`' synthesized events (#99).
 
 ### B22 — Hovering after typing leaves a stale query badge
 

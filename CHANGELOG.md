@@ -7,6 +7,10 @@
   defaults fill the rest; a glass theme whose tint the system ignores keeps
   Zap's background colour. A Zap theme with a missing or wrong-typed field now
   imports with defaults for those fields instead of failing.
+- Pressing ? in the switcher shows the key hints on US, German, Swiss and many
+  other keyboards, where it did nothing.
+- Shift with a number key no longer switches to that app, except on keyboards
+  that need Shift to type a digit.
 - A hotkey press that arrives just as its shortcut is changed or turned off no
   longer fires the old action (Keycap 0.1.1).
 - When GitHub's rate limit stops a Check for Updates, the alert says when to

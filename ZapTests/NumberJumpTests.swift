@@ -65,4 +65,19 @@ final class NumberJumpTests: XCTestCase {
     func testEmptyListHasNoJump() {
         XCTAssertNil(SwitcherController.numberJumpIndex(for: "1", currentQuery: "", names: []))
     }
+
+    // MARK: Which character a key stands for
+
+    func testADigitCountsOnlyIfTheKeyTypesIt() {
+        // US ⇧2
+        XCTAssertEqual(EventTapMonitor.searchCharacter(plain: "2", shifted: "@"), "@")
+        // The same key on a French keyboard, with and without Shift
+        XCTAssertEqual(EventTapMonitor.searchCharacter(plain: "é", shifted: "2"), "2")
+        XCTAssertEqual(EventTapMonitor.searchCharacter(plain: "é", shifted: "é"), "é")
+    }
+
+    func testLettersAreReadWithoutShift() {
+        XCTAssertEqual(EventTapMonitor.searchCharacter(plain: "s", shifted: "S"), "s")
+        XCTAssertNil(EventTapMonitor.searchCharacter(plain: nil, shifted: nil))
+    }
 }

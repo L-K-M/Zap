@@ -314,11 +314,13 @@ final class EventTapMonitor {
                 // "?" toggles the key hints. Checked before type-to-search because
                 // it needs the *shifted* reading of the key, which the plain
                 // character (modifiers cleared) can't provide.
-                if Self.togglesHelp(shiftedCharacter: typedCharacter(for: event, keepingShift: true)) {
+                let shifted = shiftedCharacter(for: event)
+                if Self.togglesHelp(shiftedCharacter: shifted) {
                     onToggleHelp?()
                     return nil
                 }
-                let character = typedCharacter(for: event)
+                let character = Self.searchCharacter(plain: typedCharacter(for: event),
+                                                     shifted: shifted)
                 // Q/H/W double as shortcuts (quit/hide/close window) and search
                 // letters; forward both readings for the controller to route. They
                 // are matched on the character the key *types*, not its position,
@@ -399,17 +401,37 @@ final class EventTapMonitor {
     /// position — unlike the position-based `KeyCode` constants. Clearing the flags
     /// first also avoids Command suppressing text generation. Returns `nil` for keys
     /// that produce no text (function keys, etc.).
-    private func typedCharacter(for event: CGEvent, keepingShift: Bool = false) -> Character? {
+    private func typedCharacter(for event: CGEvent) -> Character? {
         var length = 0
         var characters = [UniChar](repeating: 0, count: 4)
         let savedFlags = event.flags
-        event.flags = keepingShift ? savedFlags.intersection(.maskShift) : []
+        event.flags = []
         event.keyboardGetUnicodeString(maxStringLength: characters.count,
                                        actualStringLength: &length,
                                        unicodeString: &characters)
         event.flags = savedFlags
         guard length > 0 else { return nil }
         return String(decoding: characters.prefix(length), as: UTF16.self).first
+    }
+
+    /// The character a key types with Shift honoured, if Shift is held.
+    ///
+    /// The event doesn't have it. It carries what the layout types together with ⌘, "/"
+    /// for ⇧⌘/ on a US keyboard, and changing the flags doesn't change that. AppKit looks
+    /// the key up in the current layout instead. That is main-thread work, like
+    /// everything else here.
+    private func shiftedCharacter(for event: CGEvent) -> Character? {
+        guard event.flags.contains(.maskShift) else { return typedCharacter(for: event) }
+        return NSEvent(cgEvent: event)?.characters(byApplyingModifiers: .shift)?.first
+    }
+
+    /// The character a key adds to the search, or the number it jumps to.
+    ///
+    /// That is the plain one, except that a digit counts only if the key types it with
+    /// the Shift that is held: ⇧1 is "!" on most keyboards, while French ones need Shift
+    /// for "1". Pure, so the rule is unit-testable.
+    static func searchCharacter(plain: Character?, shifted: Character?) -> Character? {
+        plain?.isNumber == true || shifted?.isNumber == true ? shifted : plain
     }
 
     /// Whether a key press means "toggle the key hints".
