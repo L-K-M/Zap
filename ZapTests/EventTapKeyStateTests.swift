@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import XCTest
 @testable import Zap
 
@@ -157,6 +157,59 @@ final class EventTapKeyStateTests: XCTestCase {
     /// Feeds `event` to the tap and reports whether it passes on to apps
     /// (`false`: the tap consumed it). Answers a Bool rather than the
     /// unretained event, which would outlive the temporary it points at.
+    // MARK: Keys typed with Shift
+
+    /// ⌘ is always down while the switcher is up, and an event then carries "/" for ⇧⌘/ on
+    /// a US keyboard. So "?" has to be looked up.
+    func testQuestionMarkTogglesTheHints() throws {
+        let question = try XCTUnwrap(keyCode { $1 == "?" }, "this layout has no ? on Shift")
+        var toggles = 0
+        var typed = ""
+        monitor.onToggleHelp = { toggles += 1 }
+        monitor.onType = { typed.append($0) }
+        switching = true
+
+        XCTAssertFalse(reachesApps(.keyDown, key(question, flags: [.maskCommand, .maskShift])))
+        XCTAssertEqual(toggles, 1)
+        XCTAssertEqual(typed, "")
+
+        XCTAssertFalse(reachesApps(.keyDown, key(question, flags: .maskCommand)))
+        XCTAssertEqual(toggles, 1, "without Shift the same key types something else")
+    }
+
+    /// ⇧1 types "!" on most keyboards, so it must not switch to the first app.
+    func testShiftTurnsADigitIntoItsSymbol() throws {
+        guard let digit = keyCode(where: { $0.first?.isNumber == true && $1.first?.isNumber == false }) else {
+            throw XCTSkip("this layout types its digits with Shift")
+        }
+        var typed: [Character] = []
+        monitor.onType = { typed.append($0) }
+        switching = true
+
+        reachesApps(.keyDown, key(digit, flags: [.maskCommand, .maskShift]))
+        XCTAssertFalse(typed.contains(where: \.isNumber), "\(typed)")
+
+        typed = []
+        reachesApps(.keyDown, key(digit, flags: .maskCommand))
+        XCTAssertEqual(typed.count, 1)
+        XCTAssertTrue(typed.contains(where: \.isNumber), "\(typed)")
+    }
+
+    /// The first key of this Mac's layout whose plain and shifted characters match.
+    private func keyCode(where matches: (_ plain: String, _ shifted: String) -> Bool) -> CGKeyCode? {
+        (0...50).first { code in
+            let event = NSEvent(cgEvent: key(code))
+            return matches(event?.characters(byApplyingModifiers: []) ?? "",
+                           event?.characters(byApplyingModifiers: .shift) ?? "")
+        }
+    }
+
+    private func key(_ code: CGKeyCode, flags: CGEventFlags = []) -> CGEvent {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true)!
+        event.flags = flags
+        return event
+    }
+
     @discardableResult
     private func reachesApps(_ type: CGEventType, _ event: CGEvent) -> Bool {
         withExtendedLifetime(event) {
