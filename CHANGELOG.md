@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Export… now saves the icon artwork settings too: bleed, trimming and drop
+  shadow. Import… brings them back. Older files and built-in themes leave
+  them as they are.
 - Import… also reads themes exported by Jetty and Invoque, through Livery
   0.2.0's shared theme reader. Settings Zap doesn't have are skipped and Zap's
   defaults fill the rest; a glass theme whose tint the system ignores keeps

@@ -51,7 +51,52 @@ final class AppearancePresetTests: XCTestCase {
         AppearancePreset.midnight.apply(to: prefs)
         let snapshot = AppearancePreset(name: "Midnight", from: prefs)
 
-        XCTAssertEqual(snapshot, AppearancePreset.midnight)
+        // A snapshot also has the icon artwork settings, which built-in themes leave alone.
+        var expected = AppearancePreset.midnight
+        expected.iconBleed = prefs.iconBleed
+        expected.iconTrimTransparentEdges = prefs.iconTrimTransparentEdges
+        expected.iconShadow = prefs.iconShadow
+        XCTAssertEqual(snapshot, expected)
+    }
+
+    func testExportedThemeBringsBackTheIconArtworkSettings() throws {
+        let prefs = Preferences(defaults: defaults)
+        prefs.iconBleed = 0.14
+        prefs.iconTrimTransparentEdges = false
+        prefs.iconShadow = false
+        let data = try JSONEncoder().encode(AppearancePreset(name: "Mine", from: prefs))
+
+        prefs.resetAppearance()
+        try XCTUnwrap(AppearancePreset.decode(from: data)).apply(to: prefs)
+
+        XCTAssertEqual(prefs.iconBleed, 0.14, accuracy: 0.0001)
+        XCTAssertFalse(prefs.iconTrimTransparentEdges)
+        XCTAssertFalse(prefs.iconShadow)
+    }
+
+    /// Built-in themes, and files exported before these settings were part of a theme.
+    func testThemeWithoutIconArtworkSettingsLeavesThemAlone() throws {
+        let prefs = Preferences(defaults: defaults)
+        prefs.iconBleed = 0.14
+        prefs.iconShadow = false
+        var old = AppearancePreset.midnight
+        old.contentPadding = 33
+        let data = try JSONEncoder().encode(old)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("iconShadow"))
+
+        try XCTUnwrap(AppearancePreset.decode(from: data)).apply(to: prefs)
+
+        XCTAssertEqual(prefs.contentPadding, 33, "the file is still read as Zap's own")
+        XCTAssertEqual(prefs.iconBleed, 0.14, accuracy: 0.0001)
+        XCTAssertFalse(prefs.iconShadow)
+    }
+
+    func testApplyClampsTheIconBleed() {
+        let prefs = Preferences(defaults: defaults)
+        var preset = AppearancePreset.classic
+        preset.iconBleed = 9
+        preset.apply(to: prefs)
+        XCTAssertEqual(prefs.iconBleed, Double(IconRowMetrics.maximumBleed), accuracy: 0.0001)
     }
 
     func testMidnightUsesClassicGeometry() {

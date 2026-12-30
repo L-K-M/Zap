@@ -25,6 +25,12 @@ struct AppearancePreset: Codable, Equatable, Identifiable {
     var highlightCornerRadius: Double
     var contentPadding: Double
     var showAppName: Bool
+    /// Not in the built-in themes, in files exported before these settings were
+    /// part of a theme, or in Jetty's and Invoque's themes. Such a theme leaves
+    /// them as they are.
+    var iconBleed: Double?
+    var iconTrimTransparentEdges: Bool?
+    var iconShadow: Bool?
 
     /// Presets are identified (and de-duplicated in menus) by name.
     var id: String { name }
@@ -56,6 +62,9 @@ extension AppearancePreset {
         highlightCornerRadius = preferences.highlightCornerRadius
         contentPadding = preferences.contentPadding
         showAppName = preferences.showAppName
+        iconBleed = preferences.iconBleed
+        iconTrimTransparentEdges = preferences.iconTrimTransparentEdges
+        iconShadow = preferences.iconShadow
     }
 
     /// Applies the preset, validating and clamping every value the same way
@@ -81,6 +90,11 @@ extension AppearancePreset {
         preferences.highlightCornerRadius = Self.clamp(highlightCornerRadius, 0, 64, Preferences.Default.highlightCornerRadius)
         preferences.contentPadding = Self.clamp(contentPadding, 0, 60, Preferences.Default.contentPadding)
         preferences.showAppName = showAppName
+        if let iconBleed {
+            preferences.iconBleed = Self.clamp(iconBleed, 0, Double(IconRowMetrics.maximumBleed), Preferences.Default.iconBleed)
+        }
+        if let iconTrimTransparentEdges { preferences.iconTrimTransparentEdges = iconTrimTransparentEdges }
+        if let iconShadow { preferences.iconShadow = iconShadow }
     }
 
     // MARK: Validation (mirrors Preferences' own load-time validation)
@@ -111,12 +125,13 @@ extension AppearancePreset {
     /// onto Zap's settings, with Zap's defaults for whatever it lacks.
     /// Returns nil for a file that is not a theme.
     ///
-    /// Invariant: Zap's `Decodable` conformance must require every key (no
-    /// `decodeIfPresent` defaults). Jetty and Invoque files share many key
-    /// names (`name`, `crtEnabled`, `iconSize`, `decorationStyle`, ...), so a
-    /// lax decoder would let them decode natively with half-wrong values
-    /// instead of taking the `ThemeSnapshot` path. The Jetty and Invoque
-    /// import tests check that both fixtures fail native decoding.
+    /// Invariant: Zap's `Decodable` conformance must require every key except
+    /// the icon artwork ones (no other `decodeIfPresent` defaults). Jetty and
+    /// Invoque files share many key names (`name`, `crtEnabled`, `iconSize`,
+    /// `decorationStyle`, ...), so a lax decoder would let them decode natively
+    /// with half-wrong values instead of taking the `ThemeSnapshot` path. The
+    /// Jetty and Invoque import tests check that both fixtures fail native
+    /// decoding.
     static func decode(from data: Data) -> AppearancePreset? {
         do {
             return try JSONDecoder().decode(AppearancePreset.self, from: data)
